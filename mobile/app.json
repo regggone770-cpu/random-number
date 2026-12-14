@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Quay Số",
+    "slug": "quay-so",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "ios": { "bundleIdentifier": "com.example.quayso" },
+    "android": { "package": "com.example.quayso" }
+  }
+}

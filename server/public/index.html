@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Báo cáo quay số</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; }
+  * { box-sizing:border-box }
+  body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding:24px; }
+  h1 { margin:0 0 4px } .sub { color:var(--muted); margin-bottom:20px; font-size:14px }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:20px }
+  .card { background:var(--card); border-radius:12px; padding:16px }
+  .card b { display:block; font-size:28px; color:var(--accent) } .card span { color:var(--muted); font-size:13px }
+  h2 { font-size:16px; margin:0 0 12px }
+  .bars { display:flex; align-items:flex-end; gap:8px; height:160px }
+  .bar { flex:1; background:var(--accent); border-radius:6px 6px 0 0; min-height:2px; position:relative }
+  .bar i { position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:12px; font-style:normal }
+  .labels { display:flex; gap:8px; margin-top:6px } .labels span { flex:1; text-align:center; font-size:11px; color:var(--muted) }
+  table { width:100%; border-collapse:collapse; font-size:14px }
+  th,td { text-align:left; padding:8px; border-bottom:1px solid #334155 } th { color:var(--muted); font-weight:500 }
+  .num { font-weight:700; color:var(--accent) }
+  .warn { background:#78350f; color:#fde68a; padding:10px 14px; border-radius:8px; margin-bottom:16px; display:none; font-size:14px }
+</style>
+</head>
+<body>
+<h1>🎲 Báo cáo quay số 1–100</h1>
+<div class="sub">Tự làm mới mỗi 5 giây · <span id="upd">…</span></div>
+<div class="warn" id="warn">Server chưa nối database nên lịch sử chỉ lưu tạm trong bộ nhớ. Hãy thêm Upstash Redis trên Vercel.</div>
+<div class="grid">
+  <div class="card"><b id="total">–</b><span>Tổng lượt quay</span></div>
+  <div class="card"><b id="avg">–</b><span>Trung bình</span></div>
+  <div class="card"><b id="min">–</b><span>Nhỏ nhất</span></div>
+  <div class="card"><b id="max">–</b><span>Lớn nhất</span></div>
+  <div class="card"><b id="dev">–</b><span>Thiết bị</span></div>
+</div>
+<div class="card" style="margin-bottom:20px">
+  <h2>Phân bố kết quả (1000 lượt gần nhất)</h2>
+  <div class="bars" id="bars"></div><div class="labels" id="labels"></div>
+</div>
+<div class="card">
+  <h2>Lịch sử gần nhất</h2>
+  <table><thead><tr><th>Thời gian</th><th>Số</th><th>Thiết bị</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function load() {
+  try {
+    const d = await (await fetch("/api/report?limit=50")).json();
+    $("total").textContent = d.total;
+    $("avg").textContent = d.average;
+    $("min").textContent = d.min ?? "–";
+    $("max").textContent = d.max ?? "–";
+    $("dev").textContent = d.devices;
+    $("warn").style.display = d.persistent ? "none" : "block";
+    const top = Math.max(...d.buckets, 1);
+    $("bars").innerHTML = d.buckets.map((v) => `<div class="bar" style="height:${(v / top) * 100}%"><i>${v}</i></div>`).join("");
+    $("labels").innerHTML = d.buckets.map((_, i) => `<span>${i * 10 + 1}-${i * 10 + 10}</span>`).join("");
+    $("rows").innerHTML = d.recent.map((s) =>
+      `<tr><td>${new Date(s.at).toLocaleString("vi-VN")}</td><td class="num">${s.number}</td><td>${esc(s.device)}</td></tr>`).join("");
+    $("upd").textContent = "cập nhật " + new Date().toLocaleTimeString("vi-VN");
+  } catch (e) { $("upd").textContent = "lỗi tải dữ liệu"; }
+}
+load(); setInterval(load, 5000);
+</script>
+</body>
+</html>
